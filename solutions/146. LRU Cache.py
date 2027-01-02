@@ -1,73 +1,60 @@
-# Using a doublylinkedlist and two dicts, O(n) time
-class DoublyListNode:
-    key = 0
-    prevNode = None
-    nextNode = None
-    def __init__(self, key, prevNode=None, nextNode=None):
+# Quest Cache System Design Q1, doubly linked list, O(N) space, O(1) time
+
+class ListNode:
+    def __init__(self, key, value):
         self.key = key
-        self.prevNode = prevNode
-        self.nextNode = nextNode
+        self.value = value
+        self.prev = None
+        self.next = None
 
 class LRUCache:
 
     def __init__(self, capacity: int):
-        self.existKeys = dict()
-        self.keyNodes = dict()
+        self.head = ListNode(-1, -1)
+        self.tail = ListNode(-1, -1)
+        self.head.next = self.tail
+        self.tail.prev = self.head
         self.capacity = capacity
-        self.head = DoublyListNode(-1)
-        self.tail = DoublyListNode(99999,self.head)
-        self.head.nextNode = self.tail
+        self.size = 0
 
-    def removeNode(self, key):
-        node = self.keyNodes[key]
-        prev_node = node.prevNode
-        next_node = node.nextNode
-        prev_node.nextNode = next_node
-        next_node.prevNode = prev_node
-    
-    def reposition(self, key):
-        self.removeNode(key)
-        node = self.keyNodes[key]
-        prev_head = self.head.nextNode
-        self.head.nextNode, node.nextNode = node, prev_head
-        node.prevNode, prev_head.prevNode = self.head, node
-    
-    def insertHead(self, node):
-        prev_head = self.head.nextNode
-        self.head.nextNode, node.nextNode = node, prev_head
-        node.prevNode, prev_head.prevNode = self.head, node
-
-    def printLL(self):
-        node = self.head
-        while node is not None:
-            print(node.key, "->", end='')
-            node = node.nextNode
-        print("")
+        self.keyToNode = dict()
 
     def get(self, key: int) -> int:
-        if key in self.existKeys.keys():
-            self.reposition(key)
-            return self.existKeys[key]
+        if key in self.keyToNode:
+            node = self.keyToNode[key]
+            # remove the node from LL
+            node.prev.next = node.next
+            node.next.prev = node.prev
+            # link node to LL head
+            node.prev = self.head
+            node.next = self.head.next
+            # link LL head to node
+            self.head.next.prev = node
+            self.head.next = node
+            return node.value
         else:
             return -1
+        
 
     def put(self, key: int, value: int) -> None:
-        if key in self.existKeys.keys():
-            self.reposition(key)
-            self.existKeys[key] = value
-            return
-        node = DoublyListNode(key)
-        self.keyNodes[key] = node
-        if len(self.existKeys) < self.capacity:
-            self.existKeys[key] = value
-            self.insertHead(node)
+        if key in self.keyToNode:
+            self.get(key)
+            self.keyToNode[key].value = value
         else:
-            lru = self.tail.prevNode.key
-            del self.existKeys[lru]
-            self.removeNode(lru)
-            del self.keyNodes[lru]
-            self.existKeys[key] = value
-            self.insertHead(node)
+            node = ListNode(key, value)
+            self.keyToNode[key] = node
+            node.prev = self.head
+            node.next = self.head.next
+            self.head.next.prev = node
+            self.head.next = node
+            self.size += 1
+            if self.size > self.capacity:
+                evictNode = self.tail.prev
+                evictKey = evictNode.key
+                del self.keyToNode[evictKey]
+                evictNode.prev.next = self.tail
+                self.tail.prev = evictNode.prev
+                self.size -= 1
 
 
 
